@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: SaludVital Pre-Registrations API
+  version: 1.0.0
+  description: API minima para evolucionar de File Transfer a integracion basada en servicios.
+servers:
+  - url: https://api.saludvital.local
+paths:
+  /api/v1/pre-registrations:
+    post:
+      summary: Recibe un lote de pre-registros
+      operationId: createPreRegistrationsBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreRegistrationBatchRequest'
+      responses:
+        '202':
+          description: Lote recibido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAcceptedResponse'
+        '400':
+          description: Request invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Lote duplicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/pre-registrations/{batchId}:
+    get:
+      summary: Consulta estado del lote
+      operationId: getPreRegistrationsBatchStatus
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Estado del lote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchStatusResponse'
+        '404':
+          description: Lote no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    PreRegistrationBatchRequest:
+      type: object
+      required:
+        - sourceSystem
+        - sentAt
+        - records
+      properties:
+        sourceSystem:
+          type: string
+          example: ADMISIONES
+        sentAt:
+          type: string
+          format: date-time
+          example: 2026-04-22T10:30:15Z
+        records:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PreRegistrationRecord'
+    PreRegistrationRecord:
+      type: object
+      required:
+        - patientId
+        - fullName
+        - appointmentDate
+        - insuranceCode
+      properties:
+        patientId:
+          type: string
+          example: "1001"
+        fullName:
+          type: string
+          example: Ana Perez
+        appointmentDate:
+          type: string
+          format: date
+          example: 2026-05-10
+        insuranceCode:
+          type: string
+          enum: [IESS, PRIVADO, NINGUNO]
+    BatchAcceptedResponse:
+      type: object
+      properties:
+        batchId:
+          type: string
+          example: bch_20260422_103015_001
+        status:
+          type: string
+          example: RECEIVED
+        acceptedRecords:
+          type: integer
+          example: 12
+        rejectedRecords:
+          type: integer
+          example: 0
+    BatchStatusResponse:
+      type: object
+      properties:
+        batchId:
+          type: string
+        status:
+          type: string
+          example: PROCESSED
+        processedAt:
+          type: string
+          format: date-time
+        acceptedRecords:
+          type: integer
+        rejectedRecords:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: El request no cumple el contrato.
